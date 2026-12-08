@@ -1,0 +1,16 @@
+@use 'variables' as *;
+
+// Tarjeta con esquina redondeada y, opcionalmente, una línea superior de color
+@mixin card($accent: null) {
+  border-radius: $radius;
+
+  @if $accent {
+    border-top: 3px solid $accent;
+  }
+}
+
+// Elemento que se queda visible al hacer scroll
+@mixin sticky-top($offset: 1.5rem) {
+  position: sticky;
+  top: $offset;
+}

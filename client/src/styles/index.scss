@@ -1,0 +1,21 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-night text-paper antialiased;
+}
+
+.week-day {
+  @include card($brand);
+  min-height: $day-min-height;
+  border: 1px solid $border;
+  border-top: 3px solid $brand;
+}
+
+.report-card {
+  @include sticky-top;
+}

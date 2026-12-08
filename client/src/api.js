@@ -1,0 +1,42 @@
+const BASE = '/api';
+const TOKEN_KEY = 'weektolife_token';
+
+export const session = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+const parse = async (r) => {
+  if (r.status === 401) {
+    session.clear();
+    window.dispatchEvent(new Event('auth:expired'));
+  }
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}));
+    throw new Error(body.error ?? `Error ${r.status}`);
+  }
+  return r.status === 204 ? null : r.json();
+};
+
+const headers = (hasBody) => {
+  const h = {};
+  if (hasBody) h['Content-Type'] = 'application/json';
+  const token = session.get();
+  if (token) h.Authorization = `Bearer ${token}`;
+  return h;
+};
+
+const send = (method) => (path, body) =>
+  fetch(BASE + path, {
+    method,
+    headers: headers(body !== undefined),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).then(parse);
+
+export const api = {
+  get: (path) => fetch(BASE + path, { headers: headers(false) }).then(parse),
+  post: send('POST'),
+  put: send('PUT'),
+  del: (path) => fetch(BASE + path, { method: 'DELETE', headers: headers(false) }).then(parse),
+};

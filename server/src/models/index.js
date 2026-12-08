@@ -1,0 +1,49 @@
+import mongoose from 'mongoose';
+const { Schema, model } = mongoose;
+
+// Cada documento del usuario guarda a su dueño
+const owned = {
+  owner: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+};
+
+export const User = model('User', new Schema({
+  name: { type: String, trim: true, default: '' },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  passwordHash: { type: String, required: true, select: false },
+}, { timestamps: true }));
+
+export const Objective = model('Objective', new Schema({
+  ...owned,
+  name: { type: String, required: true, trim: true },
+  description: String,
+  deadline: Date,
+}, { timestamps: true }));
+
+export const Goal = model('Goal', new Schema({
+  ...owned,
+  name: { type: String, required: true, trim: true },
+  kind: { type: String, enum: ['numeric', 'monetary', 'boolean', 'status'], required: true },
+  target: { type: Number, default: 100 },
+  current: { type: Number, default: 0 },
+  currency: { type: String, default: 'USD' },
+  unit: String,
+  done: { type: Boolean, default: false },
+  status: { type: String, enum: ['pending', 'in_progress', 'completed'], default: 'pending' },
+  objective: { type: Schema.Types.ObjectId, ref: 'Objective', default: null },
+}, { timestamps: true }));
+
+export const Activity = model('Activity', new Schema({
+  ...owned,
+  name: { type: String, required: true, trim: true },
+  periodicity: { type: String, enum: ['daily', 'weekly', 'monthly'], required: true },
+  quantity: { type: Number, default: 1, min: 1 },
+  goal: { type: Schema.Types.ObjectId, ref: 'Goal', default: null },
+  objective: { type: Schema.Types.ObjectId, ref: 'Objective', default: null },
+}, { timestamps: true }));
+
+export const Completion = model('Completion', new Schema({
+  ...owned,
+  activity: { type: Schema.Types.ObjectId, ref: 'Activity', required: true, index: true },
+  day: { type: String, required: true, index: true },
+  value: { type: Number, default: 1 },
+}, { timestamps: true }));

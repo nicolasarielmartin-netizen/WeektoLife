@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body {
+  @apply bg-night text-paper antialiased;
+}
+
+.week-day {
+  border-radius: 0.75rem;
+  border-top: 3px solid #85ced1;
+  min-height: 12rem;
+  border: 1px solid #f2f4f6;
+  border-top: 3px solid #85ced1;
+}
+
+.report-card {
+  position: sticky;
+  top: 1.5rem;
+}/*# sourceMappingURL=index.css.map */
