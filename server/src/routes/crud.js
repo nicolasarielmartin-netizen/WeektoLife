@@ -1,55 +1,70 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { requireAuth } from '../middleware/auth.js';
 
-// Campos que el cliente nunca escribe
-const PROTECTED = ['_id', 'owner', 'createdAt', 'updatedAt'];
+// Envuelve handlers async para que los errores lleguen al manejador central
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-// Opciones:
-// - readOnly: campos que calcula el servidor (p. ej. 'current')
-// - validate(data, userId): devuelve un mensaje de error o null
-// - onDelete(doc, userId): limpieza antes de borrar
-// - onUpdate(doc, userId, prev): ajustes después de editar
-export const crud = (Model, { readOnly = [], validate, onDelete, onUpdate } = {}) => {
+export const crud = (Model, { fields, readOnly = [], validate, onDelete, onUpdate } = {}) => {
+  if (!Array.isArray(fields) || fields.length === 0) {
+    throw new Error('crud: debes declarar "fields" (lista blanca de campos escribibles)');
+  }
+
   const r = Router();
   r.use(requireAuth);
 
-  const clean = (body = {}) => {
-    const data = { ...body };
-    for (const field of [...PROTECTED, ...readOnly]) delete data[field];
+  // Solo copia campos declarados; nunca operadores ni owner/_id/timestamps
+  const pick = (body = {}) => {
+    const data = {};
+    for (const f of fields) {
+      if (!readOnly.includes(f) && body[f] !== undefined) data[f] = body[f];
+    }
     return data;
   };
 
-  r.get('/', async (req, res) =>
-    res.json(await Model.find({ owner: req.userId }).sort({ createdAt: -1 })));
+  const checkId = (req, res, next) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Identificador no válido' });
+    }
+    next();
+  };
 
-  r.post('/', async (req, res) => {
-    const data = clean(req.body);
+  r.get('/', wrap(async (req, res) =>
+    res.json(await Model.find({ owner: req.userId }).sort({ createdAt: -1 }).limit(500))));
+
+  r.post('/', wrap(async (req, res) => {
+    const data = pick(req.body);
     const error = validate && (await validate(data, req.userId));
     if (error) return res.status(400).json({ error });
     const doc = await Model.create({ ...data, owner: req.userId });
     res.status(201).json(doc);
-  });
+  }));
 
-  r.put('/:id', async (req, res) => {
+  r.put('/:id', checkId, wrap(async (req, res) => {
     const prev = await Model.findOne({ _id: req.params.id, owner: req.userId });
     if (!prev) return res.status(404).json({ error: 'No encontrado' });
 
-    const data = clean(req.body);
+    const data = pick(req.body);
     const error = validate && (await validate(data, req.userId));
     if (error) return res.status(400).json({ error });
 
-    const doc = await Model.findByIdAndUpdate(prev._id, data, { new: true, runValidators: true });
+    const doc = await Model.findOneAndUpdate(
+      { _id: prev._id, owner: req.userId },
+      { $set: data },
+      { new: true, runValidators: true }
+    );
+    if (!doc) return res.status(404).json({ error: 'No encontrado' });
     if (onUpdate) await onUpdate(doc, req.userId, prev);
     res.json(doc);
-  });
+  }));
 
-  r.delete('/:id', async (req, res) => {
+  r.delete('/:id', checkId, wrap(async (req, res) => {
     const doc = await Model.findOne({ _id: req.params.id, owner: req.userId });
     if (!doc) return res.status(404).json({ error: 'No encontrado' });
     if (onDelete) await onDelete(doc, req.userId);
     await doc.deleteOne();
     res.status(204).end();
-  });
+  }));
 
   return r;
 };

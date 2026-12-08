@@ -2,9 +2,15 @@ import { Router } from 'express';
 import { Activity, Completion } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { syncGoal } from '../utils/syncGoal.js';
+import mongoose from 'mongoose';
 
-const r = Router();
-r.use(requireAuth);
+
+const isId = (v) => typeof v === 'string' && mongoose.isValidObjectId(v);
+const isDay = (v) => {
+  if (typeof v !== 'string' || !DAY.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === v;
+};
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -20,13 +26,12 @@ r.get('/', async (req, res) => {
 // POST /api/completions  { activity, day, value? }
 r.post('/', async (req, res) => {
   const { activity: activityId, day } = req.body;
-  const value = Number(req.body.value ?? 1);
-
-  if (!DAY.test(day ?? '')) return res.status(400).json({ error: 'Fecha no válida' });
-  if (!(value > 0)) return res.status(400).json({ error: 'El valor debe ser mayor que 0' });
-
-  const activity = await Activity.findOne({ _id: activityId, owner: req.userId });
-  if (!activity) return res.status(404).json({ error: 'Actividad no encontrada' });
+  const value = req.body.value ?? 1;
+  if (!isId(activityId)) return res.status(400).json({ error: 'Actividad no válida' });
+  if (!isDay(day)) return res.status(400).json({ error: 'Fecha no válida' });
+  if (typeof value !== 'number' || !(value > 0) || value > 1000) {
+    return res.status(400).json({ error: 'El valor debe estar entre 0 y 1000' });
+  }
 
   const created = await Completion.create({
     activity: activity._id, day, value, owner: req.userId,
