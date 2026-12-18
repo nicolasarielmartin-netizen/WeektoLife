@@ -150,7 +150,7 @@ const remove = async (id) => {
           </button>
         </div>
       </header>
-
+        {error && <p className="mb-4 text-red-600">{error}</p>}
       {view === 'gestionar' ? (
         <Manage />
       ) : (
