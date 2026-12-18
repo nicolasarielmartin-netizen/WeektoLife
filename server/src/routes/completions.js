@@ -13,6 +13,7 @@ const isDay = (v) => {
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const r = Router();
 
 // GET /api/completions?from=2026-12-07&to=2026-12-13
 r.get('/', async (req, res) => {
@@ -25,8 +26,8 @@ r.get('/', async (req, res) => {
 
 // POST /api/completions  { activity, day, value? }
 r.post('/', async (req, res) => {
-  const { activity: activityId, day } = req.body;
-  const value = req.body.value ?? 1;
+const { activity: activityId, day } = req.body ?? {};
+const value = req.body?.value ?? 1;
   if (!isId(activityId)) return res.status(400).json({ error: 'Actividad no válida' });
   if (!isDay(day)) return res.status(400).json({ error: 'Fecha no válida' });
   if (typeof value !== 'number' || !(value > 0) || value > 1000) {

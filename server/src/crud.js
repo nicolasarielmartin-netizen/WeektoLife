@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth } from './middleware/auth.js';
 
 // Envuelve handlers async para que los errores lleguen al manejador central
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);

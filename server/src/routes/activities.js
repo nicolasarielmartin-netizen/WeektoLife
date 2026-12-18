@@ -1,5 +1,5 @@
 import { Activity, Completion, Goal, Objective } from '../models/index.js';
-import { crud } from './crud.js';
+import { crud } from '../crud.js';
 import { checkRefs, ownedRef } from '../utils/refs.js';
 import { syncGoal } from '../utils/syncGoal.js';
 
@@ -17,10 +17,10 @@ async function onUpdate(act, userId, prev) {
 }
 
 export default crud(Activity, {
+  fields: ['name', 'periodicity', 'quantity', 'goal', 'objective'],
   onDelete,
   onUpdate,
   validate: checkRefs(
     ownedRef(Goal, 'goal', 'Meta'),
-    ownedRef(Objective, 'objective', 'Objetivo'),
   ),
 });
