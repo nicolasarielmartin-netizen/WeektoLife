@@ -1,4 +1,6 @@
+import jwt from 'jsonwebtoken';
 import { User } from '../models/index.js';
+
 
 export const requireAuth = async (req, res, next) => {
   const header = req.headers.authorization || '';
