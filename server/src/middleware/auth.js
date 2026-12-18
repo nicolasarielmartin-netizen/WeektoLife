@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken';
 import { User } from '../models/index.js';
 
 export const requireAuth = async (req, res, next) => {
@@ -23,7 +22,7 @@ export const requireAuth = async (req, res, next) => {
   } catch (e) {
     return next(e);
   }
-  if (!user || user.tokenVersion !== payload.v) return unauthorized(res);
+  if (!user || (user.tokenVersion ?? 0) !== (payload.v ?? 0)) return unauthorized(res);
 
   req.userId = payload.sub; // usa el mismo nombre que ya asigna tu archivo
   next();
