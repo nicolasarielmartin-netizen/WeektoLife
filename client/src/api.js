@@ -40,3 +40,12 @@ export const api = {
   put: send('PUT'),
   del: (path) => fetch(BASE + path, { method: 'DELETE', headers: headers(false) }).then(parse),
 };
+
+const add = async (activity, day, value = 1) => {
+  try {
+    await api.post('/completions', { activity, day, value });
+    await load();
+  } catch (e) {
+    setError(e.message); // muestra un aviso en pantalla
+  }
+};

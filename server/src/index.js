@@ -3,7 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import { Activity, Goal, Objective } from './models/index.js';
-import { crud } from './routes/crud.js';
+import { crud } from './crud.js';
 import auth from './routes/auth.js';
 import activities from './routes/activities.js';
 import completions from './routes/completions.js';
@@ -28,10 +28,14 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', auth);
-app.use('/api/objectives', crud(Objective, { onDelete: unlinkObjective }));
+app.use('/api/objectives', crud(Objective, {
+  fields: ['name', 'description', 'deadline'],
+  onDelete: unlinkObjective,
+}));
 app.use('/api/goals', crud(Goal, {
-  onDelete: unlinkGoal,
+  fields: ['name', 'kind', 'target', 'current', 'currency', 'unit', 'done', 'status', 'objective'],
   readOnly: ['current'], // lo calcula el servidor a partir de los registros
+  onDelete: unlinkGoal,
   validate: checkRefs(ownedRef(Objective, 'objective', 'Objetivo')),
 }));
 app.use('/api/activities', activities);
@@ -51,3 +55,7 @@ app.use((err, _req, res, _next) => {
 
 await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/weektolife');
 app.listen(process.env.PORT || 4000, () => console.log('API lista en :4000'));
+
+const origin = process.env.CLIENT_ORIGIN;
+if (!origin) throw new Error('Falta CLIENT_ORIGIN en server/.env');
+app.use(cors({ origin }));

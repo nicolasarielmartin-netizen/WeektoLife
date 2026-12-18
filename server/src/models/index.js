@@ -10,7 +10,11 @@ export const User = model('User', new Schema({
   name: { type: String, trim: true, default: '' },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true, select: false },
-}, { timestamps: true }));
+}, {
+  timestamps: true,
+  toJSON: { transform: (_, ret) => { delete ret.passwordHash; return ret; } },
+}));
+
 
 export const Objective = model('Objective', new Schema({
   ...owned,
@@ -47,3 +51,4 @@ export const Completion = model('Completion', new Schema({
   day: { type: String, required: true, index: true },
   value: { type: Number, default: 1 },
 }, { timestamps: true }));
+
