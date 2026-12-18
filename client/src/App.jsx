@@ -85,14 +85,26 @@ export default function App() {
     if (user && view !== 'gestionar') load();
   }, [user, view, date]);
 
-  const add = async (activity, day, value = 1) => {
+const [error, setError] = useState(null);
+
+const add = async (activity, day, value = 1) => {
+  try {
+    setError(null);
     await api.post('/completions', { activity, day, value });
-    load();
-  };
-  const remove = async (id) => {
+    await load();
+  } catch (e) {
+    setError(e.message);
+  }
+};
+
+const remove = async (id) => {
+  try {
     await api.del(`/completions/${id}`);
-    load();
-  };
+    await load();
+  } catch (e) {
+    setError(e.message);
+  }
+};
 
   const logout = () => {
     session.clear();
