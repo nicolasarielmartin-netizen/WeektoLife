@@ -55,3 +55,7 @@ app.use((err, _req, res, _next) => {
 
 await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/weektolife');
 app.listen(process.env.PORT || 4000, () => console.log('API lista en :4000'));
+
+const origin = process.env.CLIENT_ORIGIN;
+if (!origin) throw new Error('Falta CLIENT_ORIGIN en server/.env');
+app.use(cors({ origin }));
