@@ -7,7 +7,16 @@ import { requireAuth } from '../middleware/auth.js';
 const r = Router();
 
 const sign = (user) =>
-  jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  jwt.sign(
+    { sub: user._id.toString(), v: user.tokenVersion },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: '7d',
+      algorithm: 'HS256',
+      issuer: 'weektolife',
+      audience: 'weektolife-web',
+    },
+  );
 
 const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email });
 

@@ -26,3 +26,11 @@ export async function requireAuth(req, res, next) {
   req.userId = payload.sub;
   next();
 }
+
+let user;
+try {
+  user = await User.findById(payload.sub).select('tokenVersion').lean();
+} catch (e) {
+  return next(e); // llega al manejador de errores de index.js (500)
+}
+if (!user || user.tokenVersion !== payload.v) return unauthorized(res);
