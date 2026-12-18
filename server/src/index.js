@@ -9,6 +9,7 @@ import activities from './routes/activities.js';
 import completions from './routes/completions.js';
 import reports from './routes/reports.js';
 import { checkRefs, ownedRef } from './utils/refs.js';
+import rateLimit from 'express-rate-limit';
 
 const origin = process.env.CLIENT_ORIGIN;
 if (!origin) throw new Error('Falta CLIENT_ORIGIN en server/.env');
@@ -27,6 +28,16 @@ const unlinkObjective = (objective, userId) =>
 // Al borrar una meta, sus actividades quedan sin meta (no se borran)
 const unlinkGoal = (goal, userId) =>
   Activity.updateMany({ goal: goal._id, owner: userId }, { $set: { goal: null } });
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiados intentos. Espera 15 minutos.' },
+});
+app.use('/api/auth/login', loginLimiter);
+
 
 app.use('/api/auth', auth);
 app.use('/api/objectives', crud(Objective, {
