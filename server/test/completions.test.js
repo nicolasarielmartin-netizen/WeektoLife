@@ -175,6 +175,24 @@ test('crear actividad repetible por la API conserva repeatable', async () => {
   assert.equal(res.body.repeatable, true);
 });
 
+test('dos registros simultáneos de actividad única: uno 201 y otro 409', async () => {
+  const user = await mongoose.connection.collection('users').findOne({ email: 'a@example.com' });
+  const { insertedId } = await mongoose.connection.collection('activities').insertOne({
+    name: 'Concurrente', owner: user._id, goal: null, repeatable: false, createdAt: new Date(),
+  });
+  const send = () => request(app)
+    .post('/api/completions')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .send({ activity: insertedId.toString(), day: '2026-12-25' });
+
+  const [r1, r2] = await Promise.all([send(), send()]);
+  assert.deepEqual([r1.status, r2.status].sort(), [201, 409]);
+
+  const count = await mongoose.connection.collection('completions')
+    .countDocuments({ activity: insertedId, day: '2026-12-25' });
+  assert.equal(count, 1);
+});
+
 // Borrado
 
 test('borra un cumplimiento propio y no uno ajeno', async () => {

@@ -32,20 +32,22 @@ r.post('/', async (req, res) => {
   const activity = await Activity.findOne({ _id: activityId, owner: req.userId });
   if (!activity) return res.status(404).json({ error: 'Actividad no encontrada' });
 
-  const created = await Completion.create({
-    activity: activity._id,
-    day,
-    value,
-    owner: req.userId,
-    single: !activity.repeatable,
-  }).catch((e) => {
-    if (e.code === 11000) return null; // duplicado de una actividad única
-    throw e;
-  });
-  if (!created) return res.status(409).json({ error: 'Esta actividad ya se registró hoy' });
+    let created;
+    try {
+      created = await Completion.create({ activity: activity._id, day, value, owner: req.userId, single: !activity.repeatable });
+    } catch (e) {
+      if (e.code === 11000) return res.status(409).json({ error: 'Esta actividad ya se registró ese día' });
+      throw e;
+    }
 
+
+  try {
   await syncGoal(activity.goal, req.userId);
-  res.status(201).json(created);
+} catch (e) {
+  await Completion.deleteOne({ _id: created._id, owner: req.userId });
+  throw e;
+}
+res.status(201).json(created);
 });
 
 // DELETE /api/completions/:id  (deshacer)
