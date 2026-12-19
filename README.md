@@ -7,6 +7,7 @@ Aplicación web para organizar objetivos, metas y actividades, y registrar cada 
 - **Node.js 22 o superior** (incluye `npm`).
 - **MongoDB**, en local (`mongodb://127.0.0.1:27017`) o en MongoDB Atlas.
 - Un navegador moderno.
+- Para las pruebas no hace falta tener MongoDB instalada: `mongodb-memory-server` levanta una base temporal sola.
 
 ## Instalación
 
@@ -137,7 +138,7 @@ client/src/
 
 ## Notas de desarrollo
 
-- Las pruebas de la API están en `server/test/` y se ejecutan con `npm test`. Cubren autenticación y CORS; todavía no cubren registro, completions ni reportes.
+- Las pruebas de la API están en `server/test/` y se ejecutan con `npm test`. Cubren registro, login, revocación de tokens, aislamiento entre usuarios y CORS; todavía no cubren completions ni reportes.
 - Pendiente antes de desplegar: `app.set('trust proxy', 1)` en `app.js`, para que el límite de intentos cuente por el usuario real y no por la IP del proxy.
 - El despliegue en producción no está documentado.
 - El límite de intentos en el login (`express-rate-limit`) está activo: permite 10 intentos fallidos cada 15 minutos por IP en `/api/auth/login`. Los logins correctos no cuentan. El contador vive en memoria, así que se reinicia al reiniciar el servidor.
