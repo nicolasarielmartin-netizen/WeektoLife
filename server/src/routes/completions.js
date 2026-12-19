@@ -1,9 +1,9 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { Activity, Completion } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { syncGoal } from '../utils/syncGoal.js';
-import mongoose from 'mongoose';
-
+import { isDay } from '../utils/dates.js';
 
 const isId = (v) => typeof v === 'string' && mongoose.isValidObjectId(v);
 
@@ -13,7 +13,7 @@ r.use(requireAuth);
 // GET /api/completions?from=2026-12-07&to=2026-12-13
 r.get('/', async (req, res) => {
   const { from, to } = req.query;
-  if (!DAY.test(from ?? '') || !DAY.test(to ?? '')) {
+  if (!isDay(from) || !isDay(to)) {
     return res.status(400).json({ error: 'Rango de fechas no válido' });
   }
   res.json(await Completion.find({ owner: req.userId, day: { $gte: from, $lte: to } }));
@@ -26,7 +26,7 @@ r.post('/', async (req, res) => {
   if (!isId(activityId)) return res.status(400).json({ error: 'Actividad no válida' });
   if (!isDay(day)) return res.status(400).json({ error: 'Fecha no válida' });
   if (typeof value !== 'number' || !(value > 0) || value > 1000) {
-    return res.status(400).json({ error: 'El valor debe estar entre 0 y 1000' });
+    return res.status(400).json({ error: 'El valor debe ser mayor que 0 y hasta 1000' });
   }
 
   const activity = await Activity.findOne({ _id: activityId, owner: req.userId });
@@ -38,7 +38,6 @@ r.post('/', async (req, res) => {
   await syncGoal(activity.goal, req.userId);
   res.status(201).json(created);
 });
-
 
 // DELETE /api/completions/:id  (deshacer)
 r.delete('/:id', async (req, res) => {

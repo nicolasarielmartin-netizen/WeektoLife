@@ -1,6 +1,4 @@
-
-
-export const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isDay = (v) => {
   if (typeof v !== 'string' || !DAY.test(v)) return false;
