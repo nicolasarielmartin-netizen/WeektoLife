@@ -15,6 +15,7 @@ if (!origin) throw new Error('Falta CLIENT_ORIGIN en server/.env');
 if (!process.env.JWT_SECRET) throw new Error('Falta JWT_SECRET en server/.env');
 
 export const app = express();
+app.set('trust proxy', 1);
 app.use(cors({ origin }));
 app.use(express.json());
 

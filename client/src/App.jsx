@@ -56,7 +56,9 @@ export default function App() {
       .finally(() => setChecking(false));
   }, []);
 
-  const load = async () => {
+const load = async () => {
+  setError(null);
+  try {
     const from = key(startOfWeek(startOfMonth(date), { weekStartsOn: 1 }));
     const to = key(endOfWeek(endOfMonth(date), { weekStartsOn: 1 }));
     const [acts, goals, comps, rep] = await Promise.all([
@@ -65,6 +67,26 @@ export default function App() {
       api.get(`/completions?from=${from}&to=${to}`),
       api.get(`/reports/weekly?date=${key(date)}`),
     ]);
+
+    const goalById = Object.fromEntries(goals.map((g) => [g._id, g]));
+    setActivities(
+      acts.map((a) => {
+        const g = goalById[a.goal];
+        return {
+          ...a,
+          goalKind: g?.kind ?? null,
+          goalUnit: g?.kind === 'monetary' ? g.currency : (g?.unit ?? null),
+        };
+      })
+    );
+    setCompletions(comps);
+    setReport(rep);
+  } catch (e) {
+    setError(e.message);
+  }
+};
+
+
 
     const goalById = Object.fromEntries(goals.map((g) => [g._id, g]));
     setActivities(
@@ -88,22 +110,36 @@ export default function App() {
 const [error, setError] = useState(null);
 
 const add = async (activity, day, value = 1) => {
+  setError(null);
   try {
-    setError(null);
     await api.post('/completions', { activity, day, value });
-    await load();
   } catch (e) {
+    if (e.status === 409) return load(); // ya estaba registrado: solo refresca
     setError(e.message);
+    return;
   }
+  await load();
+};
+
+const [pending, setPending] = useState(false);
+// dentro de add: setPending(true) al inicio y setPending(false) en finally
+// en el botón: disabled={pending}
+
+const todayLocal = () => {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
 const remove = async (id) => {
+  setError(null);
   try {
     await api.del(`/completions/${id}`);
-    await load();
   } catch (e) {
     setError(e.message);
+    return;
   }
+  await load();
 };
 
   const logout = () => {
@@ -171,4 +207,4 @@ const remove = async (id) => {
       )}
     </div>
   );
-}
+
