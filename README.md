@@ -76,7 +76,7 @@ Archivo: `server/.env`. La plantilla está en `server/.env.example`.
 | `JWT_SECRET` | Clave para firmar los tokens de sesión. Usa un valor aleatorio largo. Nunca la subas al repositorio. | `a3f9...` (48 bytes en hexadecimal) |
 | `CLIENT_ORIGIN` | Dirección del cliente permitida por CORS. Debe coincidir exactamente con la que ves en el navegador, sin barra final. | `http://localhost:5173` |
 
-El servidor no arranca si falta `CLIENT_ORIGIN`.
+El servidor no arranca si faltan `CLIENT_ORIGIN` o `JWT_SECRET`.
 
 ## Scripts
 
@@ -84,6 +84,7 @@ El servidor no arranca si falta `CLIENT_ORIGIN`.
 |---|---|---|
 | `server` | `npm run dev` | Inicia el servidor con recarga automática (nodemon). |
 | `server` | `npm start` | Inicia el servidor sin recarga automática. |
+| `server` | `npm test` | Ejecuta las pruebas de la API con el test runner de Node. |
 | `client` | `npm run dev` | Inicia el cliente en modo desarrollo (Vite). |
 | `client` | `npm run build` | Genera la versión de producción en `client/dist`. |
 | `client` | `npm run lint` | Revisa el código con oxlint. |
@@ -93,17 +94,22 @@ El servidor no arranca si falta `CLIENT_ORIGIN`.
 
 ```
 server/src/
-├── index.js              # Arranque, CORS y rutas
+├── index.js              # Arranque: carga .env, conecta a MongoDB y escucha el puerto
+├── app.js                # Express: CORS, límite de intentos y rutas
 ├── crud.js               # Operaciones genéricas de objetivos, metas y actividades
 ├── models/index.js       # Esquemas de Mongoose (User, etc.)
 ├── middleware/auth.js    # requireAuth: valida el token
 ├── routes/
+│   ├── activities.js     # Actividades
 │   ├── auth.js           # Registro e inicio de sesión
 │   ├── completions.js    # Cumplimientos diarios
 │   └── reports.js        # Reporte semanal
 └── utils/
     ├── tokens.js         # signToken: firma los JWT
     └── refs.js           # Validación de referencias entre documentos
+
+server/test/
+└── api.test.js           # Pruebas de la API (node:test y supertest)
 
 client/src/
 ├── App.jsx               # Vistas y lógica principal
@@ -124,12 +130,14 @@ client/src/
 |---|---|---|
 | `502 (Bad Gateway)` en `/api/...` | El servidor no está corriendo o no usa el puerto 4000. | Revisa la terminal del servidor y el valor de `PORT`. |
 | `401 (Unauthorized)` con "Sesión no válida o vencida" | El token es inválido, vencido o es de una configuración anterior. | Inicia sesión otra vez. Si persiste, borra `weektolife_token` en el Local Storage del navegador. |
-| El servidor se detiene al arrancar | Falta una variable en `server/.env`. | Revisa que `JWT_SECRET`, `MONGO_URI` y `CLIENT_ORIGIN` estén definidas. |
+| El servidor se detiene al arrancar con un error "Falta ..." | Falta `CLIENT_ORIGIN` o `JWT_SECRET` en `server/.env`. | Define `CLIENT_ORIGIN=http://localhost:5173` y un `JWT_SECRET` aleatorio. Luego reinicia el servidor. |
 | Error de CORS en el navegador | `CLIENT_ORIGIN` no coincide con la URL del cliente. | Compara el valor con la barra de direcciones y corrige el archivo `.env`. |
 | No conecta a MongoDB | `MONGO_URI` incorrecta o la base no está activa. | Verifica la cadena de conexión y que MongoDB esté corriendo. |
+| `429 (Too Many Requests)` al iniciar sesión | Superaste 10 intentos de login fallidos en 15 minutos. | Espera 15 minutos y vuelve a intentarlo. |
 
 ## Notas de desarrollo
 
-- Todavía no hay pruebas automáticas de la API. Están planeadas.
+- Las pruebas de la API están en `server/test/` y se ejecutan con `npm test`. Cubren autenticación y CORS; todavía no cubren registro, completions ni reportes.
+- Pendiente antes de desplegar: `app.set('trust proxy', 1)` en `app.js`, para que el límite de intentos cuente por el usuario real y no por la IP del proxy.
 - El despliegue en producción no está documentado.
-- El límite de intentos en el login (`express-rate-limit`) está planeado. El paquete ya figura en `server/package.json`; confirma si está activo en `server/src/index.js` antes de dar por hecho esta función.
+- El límite de intentos en el login (`express-rate-limit`) está activo: permite 10 intentos fallidos cada 15 minutos por IP en `/api/auth/login`. Los logins correctos no cuentan. El contador vive en memoria, así que se reinicia al reiniciar el servidor.
