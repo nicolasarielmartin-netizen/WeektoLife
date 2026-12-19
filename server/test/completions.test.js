@@ -166,6 +166,14 @@ test('actividad repetible: varios registros el mismo día', async () => {
   }
 });
 
+test('crear actividad repetible por la API conserva repeatable', async () => {
+  const res = await request(app)
+    .post('/api/activities')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .send({ name: 'Series API', periodicity: 'daily', repeatable: true });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.repeatable, true);
+});
 
 // Borrado
 
