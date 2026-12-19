@@ -8,7 +8,7 @@ import activities from './routes/activities.js';
 import completions from './routes/completions.js';
 import reports from './routes/reports.js';
 import { checkRefs, ownedRef } from './utils/refs.js';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 const origin = process.env.CLIENT_ORIGIN;
 if (!origin) throw new Error('Falta CLIENT_ORIGIN en server/.env');

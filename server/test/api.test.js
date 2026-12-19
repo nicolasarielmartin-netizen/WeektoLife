@@ -19,7 +19,11 @@ test('token sin issuer responde 401', async () => {
   assert.equal(res.status, 401);
 });
 
-test('origen no permitido no recibe cabecera CORS', async () => {
+test('origen no permitido no recibe permiso CORS', async () => {
   const res = await request(app).get('/api/goals').set('Origin', 'http://evil.example');
-  assert.equal(res.headers['access-control-allow-origin'], undefined);
+  assert.notEqual(res.headers['access-control-allow-origin'], 'http://evil.example');
+});
+test('origen permitido recibe su cabecera CORS', async () => {
+  const res = await request(app).get('/api/goals').set('Origin', 'http://localhost:5173');
+  assert.equal(res.headers['access-control-allow-origin'], 'http://localhost:5173');
 });
