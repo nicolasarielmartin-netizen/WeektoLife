@@ -1,10 +1,12 @@
 import jwt from 'jsonwebtoken';
-
 export const signToken = (user) =>
-  jwt.sign({ v: user.tokenVersion }, process.env.JWT_SECRET, {
-    subject: String(user._id),
-    algorithm: 'HS256',
-    expiresIn: '1d',
-    issuer: 'weektolife',
-    audience: 'weektolife-web',
-  });
+  jwt.sign(
+    { sub: user._id.toString(), v: user.tokenVersion ?? 0 },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: '7d',
+      algorithm: 'HS256',
+      issuer: 'weektolife',
+      audience: 'weektolife-web',
+    },
+  );
