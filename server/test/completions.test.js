@@ -135,6 +135,38 @@ test('GET devuelve solo los cumplimientos del usuario', async () => {
   assert.equal(resB.body.length, 0);
 });
 
+test('actividad única: segundo registro el mismo día responde 409', async () => {
+  await mongoose.connection.collection('completions').createIndex(
+    { activity: 1, day: 1, owner: 1 },
+    { unique: true, partialFilterExpression: { single: true } },
+  );
+  const res = await request(app)
+    .post('/api/completions')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .send({ activity: activityA, day: '2026-12-20' });
+  assert.equal(res.status, 201);
+  const dup = await request(app)
+    .post('/api/completions')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .send({ activity: activityA, day: '2026-12-20' });
+  assert.equal(dup.status, 409);
+});
+
+test('actividad repetible: varios registros el mismo día', async () => {
+  const user = await mongoose.connection.collection('users').findOne({ email: 'a@example.com' });
+  const { insertedId } = await mongoose.connection.collection('activities').insertOne({
+    name: 'Series', owner: user._id, goal: null, repeatable: true, createdAt: new Date(),
+  });
+  for (let i = 0; i < 2; i++) {
+    const res = await request(app)
+      .post('/api/completions')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ activity: insertedId.toString(), day: '2026-12-21', value: 5 });
+    assert.equal(res.status, 201);
+  }
+});
+
+
 // Borrado
 
 test('borra un cumplimiento propio y no uno ajeno', async () => {

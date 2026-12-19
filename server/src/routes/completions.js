@@ -33,8 +33,17 @@ r.post('/', async (req, res) => {
   if (!activity) return res.status(404).json({ error: 'Actividad no encontrada' });
 
   const created = await Completion.create({
-    activity: activity._id, day, value, owner: req.userId,
+    activity: activity._id,
+    day,
+    value,
+    owner: req.userId,
+    single: !activity.repeatable,
+  }).catch((e) => {
+    if (e.code === 11000) return null; // duplicado de una actividad única
+    throw e;
   });
+  if (!created) return res.status(409).json({ error: 'Esta actividad ya se registró hoy' });
+
   await syncGoal(activity.goal, req.userId);
   res.status(201).json(created);
 });
