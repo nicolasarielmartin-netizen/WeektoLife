@@ -41,6 +41,11 @@ export const api = {
   del: (path) => fetch(BASE + path, { method: 'DELETE', headers: headers(false) }).then(parse),
 };
 
-const err = new Error(message);
-err.status = res.status;
-throw err;
+export const add = async (activity, day, value = 1, { onSuccess, onError } = {}) => {
+  try {
+    await api.post('/completions', { activity, day, value });
+    await onSuccess?.();
+  } catch (e) {
+    onError?.(e.message);
+  }
+};
