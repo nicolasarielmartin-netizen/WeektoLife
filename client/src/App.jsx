@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   format, addDays, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth,
 } from 'date-fns';
@@ -32,10 +32,13 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [view, setView] = useState('semanal');
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(() => new Date());
   const [activities, setActivities] = useState([]);
   const [completions, setCompletions] = useState([]);
   const [report, setReport] = useState(null);
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
 
   // Si el token venció o no es válido, vuelve a la pantalla de acceso
   useEffect(() => {
@@ -56,91 +59,71 @@ export default function App() {
       .finally(() => setChecking(false));
   }, []);
 
-const load = async () => {
-  setError(null);
-  try {
-    const from = key(startOfWeek(startOfMonth(date), { weekStartsOn: 1 }));
-    const to = key(endOfWeek(endOfMonth(date), { weekStartsOn: 1 }));
-    const [acts, goals, comps, rep] = await Promise.all([
-      api.get('/activities'),
-      api.get('/goals'),
-      api.get(`/completions?from=${from}&to=${to}`),
-      api.get(`/reports/weekly?date=${key(date)}`),
-    ]);
+  const load = async () => {
+    setError(null);
+    try {
+      const from = key(startOfWeek(startOfMonth(date), { weekStartsOn: 1 }));
+      const to = key(endOfWeek(endOfMonth(date), { weekStartsOn: 1 }));
+      const [acts, goals, comps, rep] = await Promise.all([
+        api.get('/activities'),
+        api.get('/goals'),
+        api.get(`/completions?from=${from}&to=${to}`),
+        api.get(`/reports/weekly?date=${key(date)}`),
+      ]);
 
-    const goalById = Object.fromEntries(goals.map((g) => [g._id, g]));
-    setActivities(
-      acts.map((a) => {
-        const g = goalById[a.goal];
-        return {
-          ...a,
-          goalKind: g?.kind ?? null,
-          goalUnit: g?.kind === 'monetary' ? g.currency : (g?.unit ?? null),
-        };
-      })
-    );
-    setCompletions(comps);
-    setReport(rep);
-  } catch (e) {
-    setError(e.message);
-  }
-};
-
-
-
-    const goalById = Object.fromEntries(goals.map((g) => [g._id, g]));
-    setActivities(
-      acts.map((a) => {
-        const g = goalById[a.goal];
-        return {
-          ...a,
-          goalKind: g?.kind ?? null,
-          goalUnit: g?.kind === 'monetary' ? g.currency : (g?.unit ?? null),
-        };
-      })
-    );
-    setCompletions(comps);
-    setReport(rep);
+      const goalById = Object.fromEntries(goals.map((g) => [g._id, g]));
+      setActivities(
+        acts.map((a) => {
+          const g = goalById[a.goal];
+          return {
+            ...a,
+            goalKind: g?.kind ?? null,
+            goalUnit: g?.kind === 'monetary' ? g.currency : (g?.unit ?? null),
+          };
+        })
+      );
+      setCompletions(comps);
+      setReport(rep);
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   useEffect(() => {
     if (user && view !== 'gestionar') load();
   }, [user, view, date]);
 
-const [error, setError] = useState(null);
+  // useRef evita dobles envíos: dos clics en el mismo ciclo ven pending=false con useState
+  const add = async (activity, day, value = 1) => {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      await api.post('/completions', { activity, day, value });
+    } catch (e) {
+      // 409: la actividad ya estaba registrada ese día, no es un error para el usuario
+      if (e.status !== 409) {
+        setError(e.message);
+        return;
+      }
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+    await load();
+  };
 
-const add = async (activity, day, value = 1) => {
-  setError(null);
-  try {
-    await api.post('/completions', { activity, day, value });
-  } catch (e) {
-    if (e.status === 409) return load(); // ya estaba registrado: solo refresca
-    setError(e.message);
-    return;
-  }
-  await load();
-};
-
-const [pending, setPending] = useState(false);
-// dentro de add: setPending(true) al inicio y setPending(false) en finally
-// en el botón: disabled={pending}
-
-const todayLocal = () => {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
-const remove = async (id) => {
-  setError(null);
-  try {
-    await api.del(`/completions/${id}`);
-  } catch (e) {
-    setError(e.message);
-    return;
-  }
-  await load();
-};
+  const remove = async (id) => {
+    setError(null);
+    try {
+      await api.del(`/completions/${id}`);
+    } catch (e) {
+      setError(e.message);
+      return;
+    }
+    await load();
+  };
 
   const logout = () => {
     session.clear();
@@ -150,7 +133,7 @@ const remove = async (id) => {
   if (checking) return <p className="p-6 text-paper">Cargando…</p>;
   if (!user) return <AuthForm onLogin={setUser} />;
 
-  const shared = { activities, completions, onAdd: add, onRemove: remove };
+  const shared = { activities, completions, onAdd: add, onRemove: remove, pending };
 
   return (
     <div className="mx-auto max-w-7xl p-6">
@@ -186,7 +169,9 @@ const remove = async (id) => {
           </button>
         </div>
       </header>
-        {error && <p className="mb-4 text-red-600">{error}</p>}
+
+      {error && <p className="mb-4 text-red-600">{error}</p>}
+
       {view === 'gestionar' ? (
         <Manage />
       ) : (
@@ -207,4 +192,4 @@ const remove = async (id) => {
       )}
     </div>
   );
-
+}
