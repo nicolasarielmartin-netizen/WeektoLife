@@ -7,6 +7,7 @@ Aplicación web para organizar objetivos, metas y actividades, y registrar cada 
 - **Node.js 22 o superior** (incluye `npm`).
 - **MongoDB**, en local (`mongodb://127.0.0.1:27017`) o en MongoDB Atlas.
 - Un navegador moderno.
+- Para las pruebas no hace falta tener MongoDB instalada: `mongodb-memory-server` levanta una base temporal sola.
 
 ## Instalación
 
@@ -97,7 +98,7 @@ server/src/
 ├── index.js              # Arranque: carga .env, conecta a MongoDB y escucha el puerto
 ├── app.js                # Express: CORS, límite de intentos y rutas
 ├── crud.js               # Operaciones genéricas de objetivos, metas y actividades
-├── models/index.js       # Esquemas de Mongoose (User, etc.)
+├── models/index.js       # Esquemas de Mongoose (User, Objective, Goal, Activity, Completion)
 ├── middleware/auth.js    # requireAuth: valida el token
 ├── routes/
 │   ├── activities.js     # Actividades
@@ -106,10 +107,12 @@ server/src/
 │   └── reports.js        # Reporte semanal
 └── utils/
     ├── tokens.js         # signToken: firma los JWT
+    ├── dates.js          # isDay: valida fechas YYYY-MM-DD
     └── refs.js           # Validación de referencias entre documentos
 
 server/test/
-└── api.test.js           # Pruebas de la API (node:test y supertest)
+├── api.test.js           # Autenticación, CORS, registro, login y aislamiento
+└── completions.test.js   # Cumplimientos, actividades únicas y repetibles, reportes
 
 client/src/
 ├── App.jsx               # Vistas y lógica principal
@@ -137,7 +140,8 @@ client/src/
 
 ## Notas de desarrollo
 
-- Las pruebas de la API están en `server/test/` y se ejecutan con `npm test`. Cubren autenticación y CORS; todavía no cubren registro, completions ni reportes.
+- Las pruebas de la API están en `server/test/` y se ejecutan con `npm test`. Cubren registro, login, revocación de tokens, aislamiento entre usuarios, CORS, cumplimientos (autenticación, propiedad, validación de fechas y valores), duplicados en actividades no repetibles y reportes semanales.
+- Las actividades tienen el campo `repeatable`. Si es `false` (por defecto), solo admiten un cumplimiento por día y el segundo responde 409. Si es `true`, cada registro suma su `value`. El índice único de MongoDB impide duplicados aunque lleguen peticiones simultáneas. Antes de desplegar sobre una base con datos reales, revisa que no haya duplicados previos, porque el índice no se crea si existen.
 - Pendiente antes de desplegar: `app.set('trust proxy', 1)` en `app.js`, para que el límite de intentos cuente por el usuario real y no por la IP del proxy.
 - El despliegue en producción no está documentado.
 - El límite de intentos en el login (`express-rate-limit`) está activo: permite 10 intentos fallidos cada 15 minutos por IP en `/api/auth/login`. Los logins correctos no cuentan. El contador vive en memoria, así que se reinicia al reiniciar el servidor.

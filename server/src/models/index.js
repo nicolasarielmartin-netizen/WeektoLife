@@ -16,7 +16,6 @@ export const User = model('User', new Schema({
   toJSON: { transform: (_, ret) => { delete ret.passwordHash; return ret; } },
 }));
 
-
 export const Objective = model('Objective', new Schema({
   ...owned,
   name: { type: String, required: true, trim: true },
@@ -44,12 +43,21 @@ export const Activity = model('Activity', new Schema({
   quantity: { type: Number, default: 1, min: 1 },
   goal: { type: Schema.Types.ObjectId, ref: 'Goal', default: null },
   objective: { type: Schema.Types.ObjectId, ref: 'Objective', default: null },
+  repeatable: { type: Boolean, default: false },
 }, { timestamps: true }));
 
-export const Completion = model('Completion', new Schema({
+const completionSchema = new Schema({
   ...owned,
   activity: { type: Schema.Types.ObjectId, ref: 'Activity', required: true, index: true },
   day: { type: String, required: true, index: true },
   value: { type: Number, default: 1 },
-}, { timestamps: true }));
+  single: { type: Boolean, default: false },
+}, { timestamps: true });
 
+// Una sola vez por día para actividades no repetibles
+completionSchema.index(
+  { activity: 1, day: 1, owner: 1 },
+  { unique: true, partialFilterExpression: { single: true } },
+);
+
+export const Completion = model('Completion', completionSchema);

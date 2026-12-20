@@ -17,7 +17,7 @@ async function onUpdate(act, userId, prev) {
 }
 
 export default crud(Activity, {
-  fields: ['name', 'periodicity', 'quantity', 'goal', 'objective'],
+  fields: ['name', 'periodicity', 'quantity', 'goal', 'objective', 'repeatable'],
   onDelete,
   onUpdate,
   validate: checkRefs(
