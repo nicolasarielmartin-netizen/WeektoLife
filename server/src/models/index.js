@@ -45,6 +45,9 @@ export const Activity = model('Activity', new Schema({
   objective: { type: Schema.Types.ObjectId, ref: 'Objective', default: null },
   startTime: { type: String, default: null, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
   durationMin: { type: Number, default: null, min: 5, max: 1440 },
+  weekdays: { type: [{ type: Number, min: 1, max: 7 }], default: [] }, // 1 = lunes ... 7 = domingo (ISO)
+  everyNDays: { type: Number, default: null, min: 2, max: 365 },
+  startDay: { type: String, default: null, match: /^\d{4}-\d{2}-\d{2}$/ }, // ancla para "cada N días"
   repeatable: { type: Boolean, default: false },
 }, { timestamps: true }));
 
@@ -63,3 +66,18 @@ completionSchema.index(
 );
 
 export const Completion = model('Completion', completionSchema);
+
+const eventSchema = new Schema({
+  ...owned,
+  name: { type: String, required: true, trim: true },
+  kind: { type: String, enum: ['cita', 'pago', 'otro'], default: 'cita' },
+  date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ }, // yyyy-MM-dd, igual que `day`
+  startTime: { type: String, default: null, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+  durationMin: { type: Number, default: null, min: 5, max: 1440 },
+  notes: { type: String, default: '' },
+  done: { type: Boolean, default: false },
+}, { timestamps: true });
+
+eventSchema.index({ owner: 1, date: 1 });
+
+export const Event = model('Event', eventSchema);
