@@ -2,6 +2,8 @@ import { startOfWeek, addDays, format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import ActivityButton from './ActivityButton';
 import ActivityList from './ActivityList';
+import { isActiveOn } from '../utils/agenda';
+
 
 export default function WeekView({ date, activities, completions, onAdd, onRemove }) {
   const start = startOfWeek(date, { weekStartsOn: 1 });
@@ -35,7 +37,7 @@ export default function WeekView({ date, activities, completions, onAdd, onRemov
                 {format(d, 'EEE d', { locale: es })}
               </h3>
               <ul className="mt-2 space-y-1">
-                {daily.map((a) => (
+                {daily.filter((a) => isActiveOn(a, key)).map((a) => (
                   <li key={a._id}>
                     <ActivityButton activity={a} day={key} {...shared} />
                   </li>

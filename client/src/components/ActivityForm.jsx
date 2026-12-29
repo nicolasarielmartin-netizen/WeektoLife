@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { Field, FormActions, inputCls } from './formFields';
+import { format } from 'date-fns';
+
+const WEEKDAYS = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [7, 'D']];
 
 const PERIODS = [
   ['daily', 'Diaria'],
@@ -17,6 +20,9 @@ export default function ActivityForm({ initial, objectives, goals, onSaved, onCa
     objective: initial?.objective ?? '',
     startTime: initial?.startTime ?? '',
     durationMin: initial?.durationMin ?? 30,
+    recurrence: initial?.weekdays?.length ? 'weekdays' : initial?.everyNDays ? 'every' : 'all',
+    weekdays: initial?.weekdays ?? [],
+    everyNDays: initial?.everyNDays ?? 2,
 
   });
   const [error, setError] = useState('');
@@ -34,23 +40,37 @@ export default function ActivityForm({ initial, objectives, goals, onSaved, onCa
   const submit = async (e) => {
     e.preventDefault();
     const quantity = Number(form.quantity);
+    if (form.periodicity === 'daily' && form.recurrence === 'weekdays' && form.weekdays.length === 0) {
+  return setError('Elige al menos un día de la semana.');
+}
+if (form.periodicity === 'daily' && form.recurrence === 'every' &&
+    (!Number.isInteger(Number(form.everyNDays)) || Number(form.everyNDays) < 2 || Number(form.everyNDays) > 365)) {
+  return setError('"Cada cuántos días" debe ser un entero entre 2 y 365.');
+}
+
     if (form.periodicity === 'daily' && form.startTime &&
     (!Number.isInteger(Number(form.durationMin)) || Number(form.durationMin) < 5)) {
-  return setError('La duración debe ser un entero de al menos 5 minutos.');
-}
-    if (!form.name.trim()) return setError('El nombre es obligatorio.');
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      return setError('La cantidad debe ser un número entero de 1 o más.');
+      return setError('La duración debe ser un entero de al menos 5 minutos.');
     }
+        if (!form.name.trim()) return setError('El nombre es obligatorio.');
+        if (!Number.isInteger(quantity) || quantity < 1) {
+          return setError('La cantidad debe ser un número entero de 1 o más.');
+        }
 
     const body = {
       name: form.name.trim(),
       periodicity: form.periodicity,
       quantity,
             goal: form.goal || null,
+            
       objective: form.objective || null,
       startTime: form.periodicity === 'daily' && form.startTime ? form.startTime : null,
-durationMin: form.periodicity === 'daily' && form.startTime ? Number(form.durationMin) : null,
+      durationMin: form.periodicity === 'daily' && form.startTime ? Number(form.durationMin) : null,
+      weekdays: form.periodicity === 'daily' && form.recurrence === 'weekdays' ? form.weekdays : [],
+      everyNDays: form.periodicity === 'daily' && form.recurrence === 'every' ? Number(form.everyNDays) : null,
+      startDay: form.periodicity === 'daily' && form.recurrence === 'every'
+        ? (initial?.startDay ?? format(new Date(), 'yyyy-MM-dd'))
+        : null,
 
     };
     setSaving(true);
@@ -90,6 +110,42 @@ durationMin: form.periodicity === 'daily' && form.startTime ? Number(form.durati
           Ej.: 3 en una semanal significa «3 veces por semana».
         </span>
       </Field>
+      {form.periodicity === 'daily' && (
+  <>
+    <Field label="Frecuencia">
+      <select className={inputCls} value={form.recurrence} onChange={set('recurrence')}>
+        <option value="all">Todos los días</option>
+        <option value="weekdays">Días de la semana concretos</option>
+        <option value="every">Cada N días</option>
+      </select>
+    </Field>
+    {form.recurrence === 'weekdays' && (
+      <Field label="Días">
+        <div className="flex flex-wrap gap-1">
+          {WEEKDAYS.map(([n, label]) => {
+            const on = form.weekdays.includes(n);
+            return (
+              <button key={n} type="button"
+                onClick={() => setForm((f) => ({
+                  ...f,
+                  weekdays: on ? f.weekdays.filter((x) => x !== n) : [...f.weekdays, n].sort(),
+                }))}
+                className={`rounded-full border px-3 py-1 text-xs ${on ? 'bg-brand text-night' : ''}`}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+    )}
+    {form.recurrence === 'every' && (
+      <Field label="Cada cuántos días">
+        <input type="number" min="2" max="365" className={inputCls}
+          value={form.everyNDays} onChange={set('everyNDays')} />
+      </Field>
+    )}
+  </>
+)}
 {form.periodicity === 'daily' && (
         <>
           <Field label="Hora de inicio (opcional)">

@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import ActivityList from './ActivityList';
 import Timeline from './Timeline';
+import { isActiveOn } from '../utils/agenda';
 
 const GROUPS = [
   ['daily', 'Diarias'],
@@ -10,6 +11,7 @@ const GROUPS = [
 
 export default function DayView({ date, activities, completions, onAdd, onRemove }) {
   const day = format(date, 'yyyy-MM-dd');
+  const active = activities.filter((a) => isActiveOn(a, day));
 
   if (activities.length === 0) {
     return <p className="text-slate-500">Aún no tienes actividades.</p>;

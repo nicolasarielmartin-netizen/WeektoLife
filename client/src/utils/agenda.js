@@ -1,4 +1,4 @@
-import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, format, parseISO } from 'date-fns';
+import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, format, parseISO, getISODay, differenceInCalendarDays } from 'date-fns';
 
 const key = (d) => format(d, 'yyyy-MM-dd');
 
@@ -22,4 +22,16 @@ export function statusOf(activity, completions, day) {
   const sum = logs.reduce((s, c) => s + c.value, 0);
   const last = logs.filter((c) => c.day === day).at(-1) ?? logs.at(-1);
   return { count, total: activity.quantity, done: count >= activity.quantity, last, sum };
+}
+
+// ¿Le toca a esta actividad en `day` (yyyy-MM-dd)? Las no diarias siempre devuelven true.
+export function isActiveOn(activity, day) {
+  if (activity.periodicity !== 'daily') return true;
+  const date = parseISO(day);
+  if (activity.weekdays?.length) return activity.weekdays.includes(getISODay(date));
+  if (activity.everyNDays && activity.startDay) {
+    const diff = differenceInCalendarDays(date, parseISO(activity.startDay));
+    return diff >= 0 && diff % activity.everyNDays === 0;
+  }
+  return true;
 }
