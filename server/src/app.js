@@ -9,6 +9,7 @@ import completions from './routes/completions.js';
 import reports from './routes/reports.js';
 import { checkRefs, ownedRef } from './utils/refs.js';
 import { rateLimit } from 'express-rate-limit';
+import events from './routes/events.js';
 
 const origin = process.env.CLIENT_ORIGIN;
 if (!origin) throw new Error('Falta CLIENT_ORIGIN en server/.env');
@@ -18,6 +19,7 @@ export const app = express();
 app.set('trust proxy', 1);
 app.use(cors({ origin }));
 app.use(express.json());
+app.use('/api/events', events);
 
 // Al borrar un objetivo, sus metas y actividades quedan sin objetivo (no se borran)
 const unlinkObjective = (objective, userId) =>

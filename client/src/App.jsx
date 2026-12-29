@@ -11,8 +11,10 @@ import MonthView from './components/MonthView';
 import WeeklyReport from './components/WeeklyReport';
 import Manage from './components/Manage';
 import './styles/index.scss';
+import UpcomingEvents from './components/UpcomingEvents';
 
-const VIEWS = { diaria: 'Diaria', semanal: 'Semanal', mensual: 'Mensual', gestionar: 'Gestionar' };
+const VIEWS = { diaria: 'Diaria', semanal: 'Semanal', mensual: 'Mensual', proximos: 'Próximos 7 días', gestionar: 'Gestionar' };
+
 
 const shiftOf = {
   diaria: (d, n) => addDays(d, n),
@@ -49,6 +51,7 @@ export default function App() {
 
   // Al abrir la app, recupera la sesión guardada
   useEffect(() => {
+    if (user && view !== 'gestionar' && view !== 'proximos') load();
     if (!session.get()) {
       setChecking(false);
       return;
@@ -90,7 +93,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (user && view !== 'gestionar') load();
+    if (user && view !== 'gestionar' && view !== 'proximos') load();
   }, [user, view, date]);
 
   // useRef evita dobles envíos: dos clics en el mismo ciclo ven pending=false con useState
@@ -186,6 +189,7 @@ export default function App() {
                 onSelectDay={(d) => { setDate(d); setView('diaria'); }}
               />
             )}
+            {view === 'proximos' && <UpcomingEvents />}
           </main>
           <WeeklyReport report={report} />
         </div>
