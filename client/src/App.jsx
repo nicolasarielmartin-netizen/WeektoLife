@@ -9,12 +9,11 @@ import DayView from './components/DayView';
 import WeekView from './components/WeekView';
 import MonthView from './components/MonthView';
 import WeeklyReport from './components/WeeklyReport';
-import Manage from './components/Manage';
-import './styles/index.scss';
+import ManageBar from './components/ManageBar';
 import UpcomingEvents from './components/UpcomingEvents';
+import './styles/index.scss';
 
-const VIEWS = { diaria: 'Diaria', semanal: 'Semanal', mensual: 'Mensual', proximos: 'Próximos 7 días', gestionar: 'Gestionar' };
-
+const VIEWS = { diaria: 'Diaria', semanal: 'Semanal', mensual: 'Mensual', proximos: 'Próximos 7 días' };
 
 const shiftOf = {
   diaria: (d, n) => addDays(d, n),
@@ -51,7 +50,7 @@ export default function App() {
 
   // Al abrir la app, recupera la sesión guardada
   useEffect(() => {
-    if (user && view !== 'gestionar' && view !== 'proximos') load();
+    if (user) load();
     if (!session.get()) {
       setChecking(false);
       return;
@@ -93,7 +92,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (user && view !== 'gestionar' && view !== 'proximos') load();
+    if (user && view !== 'proximos') load();
   }, [user, view, date]);
 
   // useRef evita dobles envíos: dos clics en el mismo ciclo ven pending=false con useState
@@ -157,9 +156,8 @@ export default function App() {
           ))}
         </nav>
 
-{view !== 'gestionar' && view !== 'proximos' && (
-  <div className="flex items-center gap-2 text-sm">
-
+        {view !== 'proximos' && (
+          <div className="flex items-center gap-2 text-sm">
             <button onClick={() => setDate((d) => shiftOf[view](d, -1))} className="rounded border border-paper/70 px-2 py-1">‹</button>
             <span className="min-w-56 text-center capitalize">{titleOf[view](date)}</span>
             <button onClick={() => setDate((d) => shiftOf[view](d, 1))} className="rounded border border-paper/70 px-2 py-1">›</button>
@@ -176,25 +174,25 @@ export default function App() {
 
       {error && <p className="mb-4 text-red-600">{error}</p>}
 
-      {view === 'gestionar' ? (
-        <Manage />
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <main>
-            {view === 'diaria' && <DayView date={date} {...shared} />}
-            {view === 'semanal' && <WeekView date={date} {...shared} />}
-            {view === 'proximos' && <UpcomingEvents />}
-            {view === 'mensual' && (
-              <MonthView
-                date={date}
-                completions={completions}
-                onSelectDay={(d) => { setDate(d); setView('diaria'); }}
-              />
-            )}
-          </main>
-          <WeeklyReport report={report} />
-        </div>
-      )}
+      <div className="mb-6">
+        <ManageBar onChanged={load} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <main>
+          {view === 'diaria' && <DayView date={date} {...shared} />}
+          {view === 'semanal' && <WeekView date={date} {...shared} />}
+          {view === 'proximos' && <UpcomingEvents />}
+          {view === 'mensual' && (
+            <MonthView
+              date={date}
+              completions={completions}
+              onSelectDay={(d) => { setDate(d); setView('diaria'); }}
+            />
+          )}
+        </main>
+        <WeeklyReport report={report} />
+      </div>
     </div>
   );
 }
