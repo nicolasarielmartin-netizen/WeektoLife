@@ -183,6 +183,7 @@ export default function App() {
           <main>
             {view === 'diaria' && <DayView date={date} {...shared} />}
             {view === 'semanal' && <WeekView date={date} {...shared} />}
+            {view === 'proximos' && <UpcomingEvents />}
             {view === 'mensual' && (
               <MonthView
                 date={date}
@@ -190,7 +191,6 @@ export default function App() {
                 onSelectDay={(d) => { setDate(d); setView('diaria'); }}
               />
             )}
-            {view === 'proximos' && <UpcomingEvents />}
           </main>
           <WeeklyReport report={report} />
         </div>
