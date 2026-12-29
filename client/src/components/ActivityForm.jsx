@@ -15,6 +15,9 @@ export default function ActivityForm({ initial, objectives, goals, onSaved, onCa
     quantity: initial?.quantity ?? 1,
     goal: initial?.goal ?? '',
     objective: initial?.objective ?? '',
+    startTime: initial?.startTime ?? '',
+    durationMin: initial?.durationMin ?? 30,
+
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -31,6 +34,10 @@ export default function ActivityForm({ initial, objectives, goals, onSaved, onCa
   const submit = async (e) => {
     e.preventDefault();
     const quantity = Number(form.quantity);
+    if (form.periodicity === 'daily' && form.startTime &&
+    (!Number.isInteger(Number(form.durationMin)) || Number(form.durationMin) < 5)) {
+  return setError('La duración debe ser un entero de al menos 5 minutos.');
+}
     if (!form.name.trim()) return setError('El nombre es obligatorio.');
     if (!Number.isInteger(quantity) || quantity < 1) {
       return setError('La cantidad debe ser un número entero de 1 o más.');
@@ -40,8 +47,11 @@ export default function ActivityForm({ initial, objectives, goals, onSaved, onCa
       name: form.name.trim(),
       periodicity: form.periodicity,
       quantity,
-      goal: form.goal || null,
+            goal: form.goal || null,
       objective: form.objective || null,
+      startTime: form.periodicity === 'daily' && form.startTime ? form.startTime : null,
+durationMin: form.periodicity === 'daily' && form.startTime ? Number(form.durationMin) : null,
+
     };
     setSaving(true);
     setError('');
@@ -80,6 +90,17 @@ export default function ActivityForm({ initial, objectives, goals, onSaved, onCa
           Ej.: 3 en una semanal significa «3 veces por semana».
         </span>
       </Field>
+{form.periodicity === 'daily' && (
+        <>
+          <Field label="Hora de inicio (opcional)">
+            <input type="time" className={inputCls} value={form.startTime} onChange={set('startTime')} />
+          </Field>
+          <Field label="Duración (minutos)">
+            <input type="number" min="5" max="1440" step="5" className={inputCls}
+              value={form.durationMin} onChange={set('durationMin')} />
+          </Field>
+        </>
+      )}
 
       <Field label="Meta / categoría (opcional)">
         <select className={inputCls} value={form.goal} onChange={pickGoal}>

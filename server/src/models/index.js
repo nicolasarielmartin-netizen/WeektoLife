@@ -43,6 +43,8 @@ export const Activity = model('Activity', new Schema({
   quantity: { type: Number, default: 1, min: 1 },
   goal: { type: Schema.Types.ObjectId, ref: 'Goal', default: null },
   objective: { type: Schema.Types.ObjectId, ref: 'Objective', default: null },
+  startTime: { type: String, default: null, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+  durationMin: { type: Number, default: null, min: 5, max: 1440 },
   repeatable: { type: Boolean, default: false },
 }, { timestamps: true }));
 

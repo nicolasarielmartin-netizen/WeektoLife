@@ -142,6 +142,7 @@ client/src/
 
 - Las pruebas de la API están en `server/test/` y se ejecutan con `npm test`. Cubren registro, login, revocación de tokens, aislamiento entre usuarios, CORS, cumplimientos (autenticación, propiedad, validación de fechas y valores), duplicados en actividades no repetibles y reportes semanales.
 - Las actividades tienen el campo `repeatable`. Si es `false` (por defecto), solo admiten un cumplimiento por día y el segundo responde 409. Si es `true`, cada registro suma su `value`. El índice único de MongoDB impide duplicados aunque lleguen peticiones simultáneas. Antes de desplegar sobre una base con datos reales, revisa que no haya duplicados previos, porque el índice no se crea si existen.
-- Pendiente antes de desplegar: `app.set('trust proxy', 1)` en `app.js`, para que el límite de intentos cuente por el usuario real y no por la IP del proxy.
+- `app.set('trust proxy', 1)` ya está configurado en `server/src/app.js`. Confía en un solo proxy delante de la app; si despliegas con más de uno, ajusta ese valor.
+
 - El despliegue en producción no está documentado.
 - El límite de intentos en el login (`express-rate-limit`) está activo: permite 10 intentos fallidos cada 15 minutos por IP en `/api/auth/login`. Los logins correctos no cuentan. El contador vive en memoria, así que se reinicia al reiniciar el servidor.

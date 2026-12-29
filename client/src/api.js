@@ -14,10 +14,14 @@ const parse = async (r) => {
   }
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
-    throw new Error(body.error ?? `Error ${r.status}`);
+    const err = new Error(body.error ?? `Error ${r.status}`);
+    err.status = r.status;
+    throw err;
   }
-  return r.status === 204 ? null : r.json();
+  if (r.status === 204) return null;
+  return r.json();
 };
+
 
 const headers = (hasBody) => {
   const h = {};
@@ -46,6 +50,6 @@ export const add = async (activity, day, value = 1, { onSuccess, onError } = {})
     await api.post('/completions', { activity, day, value });
     await onSuccess?.();
   } catch (e) {
-    onError?.(e.message);
+    onError?.(e);
   }
 };
