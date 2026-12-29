@@ -1,3 +1,5 @@
+import ActivityButton from './ActivityButton';
+
 const START = 6;   // primera hora visible
 const END = 24;    // última hora visible (exclusiva)
 
@@ -6,13 +8,13 @@ const toMin = (hhmm) => {
   return h * 60 + m;
 };
 
-export default function Timeline({ activities }) {
+export default function Timeline({ activities, day, completions, onAdd, onRemove }) {
   const items = activities
     .filter((a) => a.periodicity === 'daily' && a.startTime)
     .map((a) => ({
       ...a,
       top: toMin(a.startTime) - START * 60,       // 1 px = 1 min
-      height: Math.max(a.durationMin ?? 30, 15),
+      height: Math.max(a.durationMin ?? 30, 24),  // 24 px: alto mínimo del botón
     }));
 
   const hours = Array.from({ length: END - START }, (_, i) => START + i);
@@ -26,9 +28,15 @@ export default function Timeline({ activities }) {
         </div>
       ))}
       {items.map((a) => (
-        <div key={a._id} className="absolute left-14 right-2 overflow-hidden rounded bg-slate-100 p-1 text-sm"
+        <div key={a._id} className="absolute left-14 right-2 overflow-hidden"
           style={{ top: a.top, height: a.height }}>
-          {a.name} · {a.startTime}
+          <ActivityButton
+            activity={a}
+            day={day}
+            completions={completions}
+            onAdd={onAdd}
+            onRemove={onRemove}
+          />
         </div>
       ))}
     </div>

@@ -17,7 +17,14 @@ export default function DayView({ date, activities, completions, onAdd, onRemove
 
   return (
     <div className="space-y-6">
-    <Timeline activities={activities} />
+    <Timeline
+  activities={activities}
+  day={day}
+  completions={completions}
+  onAdd={onAdd}
+  onRemove={onRemove}
+/>
+
     <div className="grid gap-4 md:grid-cols-2">
       {GROUPS.map(([periodicity, title]) => {
         const items = activities.filter((a) => a.periodicity === periodicity);
