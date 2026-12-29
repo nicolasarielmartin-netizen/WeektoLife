@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import ActivityList from './ActivityList';
+import Timeline from './Timeline';
 
 const GROUPS = [
   ['daily', 'Diarias'],
@@ -15,6 +16,8 @@ export default function DayView({ date, activities, completions, onAdd, onRemove
   }
 
   return (
+    <div className="space-y-6">
+    <Timeline activities={activities} />
     <div className="grid gap-4 md:grid-cols-2">
       {GROUPS.map(([periodicity, title]) => {
         const items = activities.filter((a) => a.periodicity === periodicity);
@@ -31,5 +34,7 @@ export default function DayView({ date, activities, completions, onAdd, onRemove
         ) : null;
       })}
     </div>
+  </div>
+    
   );
 }
