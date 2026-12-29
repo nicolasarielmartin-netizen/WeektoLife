@@ -157,8 +157,9 @@ export default function App() {
           ))}
         </nav>
 
-        {view !== 'gestionar' && (
-          <div className="flex items-center gap-2 text-sm">
+{view !== 'gestionar' && view !== 'proximos' && (
+  <div className="flex items-center gap-2 text-sm">
+
             <button onClick={() => setDate((d) => shiftOf[view](d, -1))} className="rounded border border-paper/70 px-2 py-1">‹</button>
             <span className="min-w-56 text-center capitalize">{titleOf[view](date)}</span>
             <button onClick={() => setDate((d) => shiftOf[view](d, 1))} className="rounded border border-paper/70 px-2 py-1">›</button>
